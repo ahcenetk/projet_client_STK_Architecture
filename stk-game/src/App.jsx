@@ -1,6 +1,7 @@
 import cardsData from './data/cards.json';
 import './App.css';
 import Card from './Card.jsx';
+import IntroPage from './IntroPage.jsx';   // ← NOUVEAU : import de la page intro
 import { useState } from 'react';
 import logoSTK from './assets/logo-stk-architecture.jpg';
 import { motion } from 'framer-motion';
@@ -10,7 +11,7 @@ export default function App() {
   const [selectedCards, setSelectedCards] = useState([]);
   const [matchedPairs, setMatchedPairs] = useState([]); // Mémoire des succès
   const [modalText, setModalText] = useState(null);
-  const [gameStarted, setGameStarted] = useState(false);
+  const [currentPage, setCurrentPage] = useState('home'); // ← MODIFIÉ : 'home' | 'intro' | 'game'
   const [shuffledCards, setShuffledCards] = useState([]);
 // Fonction pour mélanger les cartes de manière aléatoire (Algorithme de Fisher-Yates)
   const shuffleCards = (cardsArray) => {
@@ -43,28 +44,47 @@ export default function App() {
   return (
     <div className="app-container">
       <header className="stk-header">
-        <img src={logoSTK} alt="STK Logo" className="stk-logo" onClick={() => setGameStarted(false)} style={{ cursor: 'pointer' }} />
+        <img src={logoSTK} alt="STK Logo" className="stk-logo" onClick={() => setCurrentPage('home')} style={{ cursor: 'pointer' }} />
       </header>
 
-      {!gameStarted ? (
+      {/* ===== PAGE ACCUEIL ===== */}
+      {currentPage === 'home' && (
         <div className="stk-hero-section">
           <motion.h1 className="stk-hero-title" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
             <span className="stk-serif">Architecture</span><br/>bioclimatique<br/>& <span className="stk-serif">écologique</span><br/><span className="stk-serif">par le jeu</span>
           </motion.h1>
-          <button className="stk-button-hero-large" onClick={() => { setGameStarted(true); setShuffledCards(shuffleCards(cardsData)); }}>Découvrir l'expérience</button>
+          {/* ← MODIFIÉ : navigue vers 'intro' au lieu de démarrer directement le jeu */}
+          <button className="stk-button-hero-large" onClick={() => setCurrentPage('intro')}>Découvrir l'expérience</button>
         </div>
-      ) : isVictory ? (
-        <div className="stk-hero-section">
-          <h1 className="stk-hero-title"><span className="stk-serif">Félicitations</span><br/>Écosystème complété.</h1>
-          <button className="stk-button-hero-large" onClick={() => { setGameStarted(false); setMatchedPairs([]); }}>Retourner à l'accueil</button>
-        </div>
-      ) : (
-        <main className="stk-board">
-          {shuffledCards.map((card) => (
-            <Card key={card.id} card={card} onClick={handleCardClick} isSelected={selectedCards.some((c) => c.id === card.id)} isMatched={matchedPairs.includes(card.pairId)} />
-          ))}
-        </main>
       )}
+
+      {/* ===== PAGE INTRO (NOUVELLE) ===== */}
+      {currentPage === 'intro' && (
+        <IntroPage
+          onStartGame={() => {
+            setShuffledCards(shuffleCards(cardsData));
+            setCurrentPage('game');
+          }}
+          onBack={() => setCurrentPage('home')}
+        />
+      )}
+
+      {/* ===== PAGE JEU ===== */}
+      {currentPage === 'game' && (
+        isVictory ? (
+          <div className="stk-hero-section">
+            <h1 className="stk-hero-title"><span className="stk-serif">Félicitations</span><br/>Écosystème complété.</h1>
+            <button className="stk-button-hero-large" onClick={() => { setCurrentPage('home'); setMatchedPairs([]); }}>Retourner à l'accueil</button>
+          </div>
+        ) : (
+          <main className="stk-board">
+            {shuffledCards.map((card) => (
+              <Card key={card.id} card={card} onClick={handleCardClick} isSelected={selectedCards.some((c) => c.id === card.id)} isMatched={matchedPairs.includes(card.pairId)} />
+            ))}
+          </main>
+        )
+      )}
+
       {modalText && (
         <div className="stk-modal-overlay">
           <div className="stk-modal-content">
